@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>تابلو | إدارة الشكاوى</title>
+<script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --accent: #7c6ef7;
+  --accent-dim: rgba(124,110,247,0.12);
+  --accent-glow: rgba(124,110,247,0.22);
+  --accent-border: rgba(124,110,247,0.3);
+  --red: #f05060;
+  --red-dim: rgba(240,80,96,0.1);
+  --green: #34d88c;
+  --green-dim: rgba(52,216,140,0.1);
+  --bg: #08080e;
+  --bg2: #0f0f1a;
+  --bg3: #14142000;
+  --bg3s: #161624;
+  --bg4: #1c1c30;
+  --border: rgba(255,255,255,0.07);
+  --border2: rgba(255,255,255,0.12);
+  --text: #e2e0f0;
+  --text2: #7b79a0;
+  --text3: #3d3b58;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{height:100%;font-family:'IBM Plex Sans Arabic',sans-serif;background:var(--bg);color:var(--text);}
+#root{min-height:100vh;}
+::-webkit-scrollbar{width:3px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--bg4);border-radius:2px;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:translateY(0);}}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:.3;}}
+@keyframes slideUp{from{opacity:0;transform:translateY(30px);}to{opacity:1;transform:translateY(0);}}
+
+body::before{
+  content:'';position:fixed;inset:0;
+  background:
+    radial-gradient(ellipse 50% 35% at 20% 0%, rgba(124,110,247,0.08) 0%, transparent 60%),
+    radial-gradient(ellipse 40% 25% at 80% 100%, rgba(52,216,140,0.05) 0%, transparent 60%);
+  pointer-events:none;z-index:0;
+}
+body::after{
+  content:'';position:fixed;inset:0;
+  background-image:linear-gradient(rgba(124,110,247,0.018) 1px,transparent 1px),linear-gradient(90deg,rgba(124,110,247,0.018) 1px,transparent 1px);
+  background-size:40px 40px;
+  pointer-events:none;z-index:0;
+}
+.wrap{position:relative;z-index:1;}
+
+/* ── HEADER ── */
+.hdr{
+  background:rgba(8,8,14,0.88);
+  backdrop-filter:blur(20px);
+  border-bottom:1px solid var(--border);
+  padding:12px 18px;
+  display:flex;align-items:center;justify-content:space-between;
+  position:sticky;top:0;z-index:50;
+}
+.logo{display:flex;align-items:center;gap:10px;}
+.logo-ico{
+  width:34px;height:34px;border-radius:10px;
+  background:var(--accent-dim);border:1px solid var(--accent-border);
+  display:flex;align-items:center;justify-content:center;
+}
+.logo-ico svg{display:block;}
+.logo-name{font-size:17px;font-weight:700;color:var(--accent);letter-spacing:-0.5px;}
+.logo-sub{font-size:10px;color:var(--text3);margin-top:1px;}
+.hdr-actions{display:flex;align-items:center;gap:8px;}
+
+/* sync pill */
+.sync-pill{
+  display:flex;align-items:center;gap:5px;
+  background:var(--bg3s);border:1px solid var(--border);
+  border-radius:20px;padding:5px 10px;
+  font-size:11px;color:var(--text2);
+}
+.sdot{width:6px;height:6px;border-radius:50%;flex-shrink:0;}
+.sdot.ok{background:var(--green);animation:pulse 2.5s infinite;}
+.sdot.saving{background:#f59e0b;animation:pulse 1s infinite;}
+.sdot.err{background:var(--red);}
+.sdot.loading{background:var(--text3);animation:pulse 1.2s infinite;}
+
+.btn-add-hdr{
+  display:flex;align-items:center;gap:5px;
+  background:var(--accent);color:#fff;
+  border:none;border-radius:9px;padding:7px 14px;
+  font-size:13px;font-weight:700;font-family:inherit;
+  cursor:pointer;transition:all .2s;
+  box-shadow:0 2px 14px rgba(124,110,247,.3);
+}
+.btn-add-hdr:hover{background:#9183f9;transform:translateY(-1px);}
+
+/* ── STATS ── */
+.stats{
+  display:grid;grid-template-columns:repeat(3,1fr);
+  gap:1px;background:var(--border);
+  border-bottom:1px solid var(--border);
+}
+.stat{background:var(--bg2);padding:12px 14px;text-align:center;}
+.stat-n{font-size:22px;font-weight:700;line-height:1;}
+.stat-n.g{color:var(--green);}
+.stat-n.r{color:var(--red);}
+.stat-n.a{color:var(--accent);}
+.stat-l{font-size:10px;color:var(--text3);margin-top:3px;}
+
+/* ── TOOLBAR ── */
+.toolbar{
+  padding:12px 16px;background:var(--bg2);
+  border-bottom:1px solid var(--border);
+  display:flex;flex-wrap:wrap;gap:8px;align-items:center;
+}
+.sbox{
+  flex:1;min-width:150px;
+  display:flex;align-items:center;gap:7px;
+  background:var(--bg3s);border:1px solid var(--border);
+  border-radius:9px;padding:8px 11px;
+  transition:border-color .2s;
+}
+.sbox:focus-within{border-color:var(--accent-border);}
+.sbox input{
+  background:none;border:none;outline:none;
+  font-size:13px;color:var(--text);font-family:inherit;width:100%;direction:rtl;
+}
+.sbox input::placeholder{color:var(--text3);}
+.chips{display:flex;gap:5px;flex-wrap:wrap;}
+.chip{
+  padding:5px 11px;border-radius:16px;font-size:12px;
+  cursor:pointer;border:1px solid var(--border);
+  color:var(--text2);background:var(--bg3s);
+  font-family:inherit;transition:all .15s;
+}
+.chip:hover{border-color:var(--border2);color:var(--text);}
+.chip.ca{border-color:var(--accent-border);color:var(--accent);background:var(--accent-dim);}
+.chip.cp{border-color:rgba(240,80,96,.3);color:var(--red);background:var(--red-dim);}
+.chip.cd{border-color:rgba(52,216,140,.3);color:var(--green);background:var(--green-dim);}
+
+/* ── CARDS ── */
+.cards-wrap{padding:14px 16px 80px;}
+.grid{display:grid;grid-template-columns:1fr;gap:10px;}
+@media(min-width:600px){.grid{grid-template-columns:1fr 1fr;}}
+@media(min-width:960px){.grid{grid-template-columns:repeat(3,1fr);}.cards-wrap{padding:18px 22px 60px;}}
+
+.card{
+  background:var(--bg2);border:1px solid var(--border);
+  border-radius:14px;overflow:hidden;
+  animation:fadeUp .3s ease both;
+  transition:border-color .2s,transform .2s;
+}
+.card:hover{border-color:var(--border2);transform:translateY(-2px);}
+.card.cp-card{border-color:rgba(240,80,96,.15);}
+.card.cd-card{border-color:rgba(52,216,140,.15);}
+
+.card-top{
+  padding:13px 14px 10px;
+  display:flex;align-items:flex-start;justify-content:space-between;gap:8px;
+}
+.av-row{display:flex;align-items:center;gap:9px;}
+.av{
+  width:38px;height:38px;border-radius:11px;flex-shrink:0;
+  background:var(--accent-dim);border:1px solid var(--accent-border);
+  display:flex;align-items:center;justify-content:center;
+  font-size:13px;font-weight:700;color:var(--accent);
+}
+.cname{font-size:14px;font-weight:600;color:var(--text);}
+.cnum{font-size:11px;color:var(--text3);margin-top:1px;font-variant-numeric:tabular-nums;}
+
+.stbtn{
+  display:flex;align-items:center;gap:5px;
+  padding:6px 11px;border-radius:16px;
+  border:none;cursor:pointer;
+  font-size:11px;font-weight:700;font-family:inherit;
+  transition:all .2s;flex-shrink:0;white-space:nowrap;
+}
+.stbtn.p{background:var(--red-dim);color:var(--red);border:1px solid rgba(240,80,96,.3);}
+.stbtn.p:hover{background:rgba(240,80,96,.18);}
+.stbtn.d{background:var(--green-dim);color:var(--green);border:1px solid rgba(52,216,140,.3);}
+.stbtn.d:hover{background:rgba(52,216,140,.18);}
+.stbtn:disabled{opacity:.5;cursor:not-allowed;}
+
+.card-body{padding:0 14px 10px;}
+.frow{
+  display:flex;align-items:baseline;gap:8px;
+  padding:5px 0;border-bottom:1px solid var(--border);
+}
+.frow:last-child{border:none;}
+.flbl{font-size:11px;color:var(--text3);min-width:72px;flex-shrink:0;}
+.fval{font-size:12px;color:var(--text2);flex:1;word-break:break-all;}
+.fval.lnk{color:#7c9ef6;text-decoration:none;}
+.fval.lnk:hover{text-decoration:underline;}
+.stag{
+  display:inline-block;padding:2px 7px;border-radius:5px;font-size:11px;
+  background:var(--accent-dim);color:var(--accent);border:1px solid var(--accent-border);
+}
+
+.cbox{
+  margin:0 14px 12px;
+  background:rgba(240,80,96,.05);border:1px solid rgba(240,80,96,.14);
+  border-radius:9px;padding:9px 11px;
+  font-size:12px;color:#f09090;line-height:1.65;
+}
+.cbox-lbl{font-size:10px;color:var(--red);margin-bottom:3px;font-weight:700;letter-spacing:.4px;}
+
+.card-foot{
+  padding:9px 14px;border-top:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;
+}
+.dtext{font-size:11px;color:var(--text3);}
+.actions{display:flex;gap:5px;}
+.ibtn{
+  width:30px;height:30px;border-radius:7px;
+  background:var(--bg3s);border:1px solid var(--border);
+  display:flex;align-items:center;justify-content:center;
+  cursor:pointer;color:var(--text2);transition:all .15s;
+}
+.ibtn:hover{border-color:var(--accent-border);color:var(--accent);}
+.ibtn.del:hover{border-color:rgba(240,80,96,.4);color:var(--red);}
+.ibtn svg{display:block;}
+
+/* ── EMPTY ── */
+.empty{text-align:center;padding:70px 20px;color:var(--text3);}
+.empty-ico{font-size:44px;margin-bottom:12px;opacity:.25;}
+.empty-t{font-size:13px;color:var(--text2);}
+
+/* ── MODAL ── */
+.mo{
+  position:fixed;inset:0;background:rgba(0,0,0,.72);
+  backdrop-filter:blur(8px);z-index:200;
+  display:flex;align-items:flex-end;justify-content:center;
+}
+@media(min-width:560px){.mo{align-items:center;padding:16px;}}
+.mbox{
+  background:var(--bg2);border:1px solid var(--border);
+  border-radius:18px 18px 0 0;
+  width:100%;max-width:500px;max-height:92vh;overflow-y:auto;
+  animation:slideUp .28s ease;
+}
+@media(min-width:560px){.mbox{border-radius:18px;}}
+.mhdr{
+  padding:16px 18px 12px;
+  display:flex;align-items:center;justify-content:space-between;
+  border-bottom:1px solid var(--border);
+  position:sticky;top:0;background:var(--bg2);z-index:1;
+}
+.mtitle{font-size:15px;font-weight:700;color:var(--text);}
+.mclose{
+  width:30px;height:30px;background:var(--bg3s);border:1px solid var(--border);
+  border-radius:7px;display:flex;align-items:center;justify-content:center;
+  cursor:pointer;color:var(--text2);transition:all .15s;
+}
+.mclose:hover{border-color:rgba(240,80,96,.4);color:var(--red);}
+.mbody{padding:14px 18px;}
+.fg{margin-bottom:12px;}
+.flabel{font-size:12px;color:var(--text2);margin-bottom:5px;display:block;}
+.flabel em{color:var(--red);font-style:normal;}
+.fi,.fsel,.fta{
+  width:100%;background:var(--bg3s);border:1px solid var(--border);
+  border-radius:9px;padding:9px 13px;font-size:14px;color:var(--text);
+  font-family:inherit;outline:none;direction:rtl;transition:border-color .2s;
+  appearance:none;
+}
+.fi:focus,.fsel:focus,.fta:focus{border-color:var(--accent-border);}
+.fi::placeholder,.fta::placeholder{color:var(--text3);}
+.fta{resize:vertical;min-height:76px;}
+.fsel option{background:var(--bg2);}
+.fgrow{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.mfoot{
+  padding:12px 18px 18px;border-top:1px solid var(--border);
+  display:grid;grid-template-columns:1fr 1fr;gap:8px;
+}
+.btn-c{
+  padding:10px;border-radius:9px;border:1px solid var(--border);
+  background:transparent;color:var(--text2);font-size:13px;
+  font-family:inherit;cursor:pointer;transition:all .15s;
+}
+.btn-c:hover{border-color:rgba(240,80,96,.3);color:var(--red);}
+.btn-s{
+  padding:10px;border-radius:9px;border:none;
+  background:var(--accent);color:#fff;
+  font-size:13px;font-weight:700;font-family:inherit;
+  cursor:pointer;transition:all .2s;
+}
+.btn-s:hover{background:#9183f9;}
+.btn-s:disabled{opacity:.5;cursor:not-allowed;}
+
+/* ── SERVICE TYPE HYBRID ── */
+.srv-wrap{position:relative;}
+.srv-tabs{display:flex;gap:5px;margin-bottom:7px;}
+.srv-tab{
+  padding:4px 10px;border-radius:7px;font-size:11px;
+  cursor:pointer;border:1px solid var(--border);
+  color:var(--text2);background:var(--bg3s);
+  font-family:inherit;transition:all .15s;
+}
+.srv-tab.active{border-color:var(--accent-border);color:var(--accent);background:var(--accent-dim);}
+.pkg-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;}
+.pkg-btn{
+  padding:7px 5px;border-radius:8px;font-size:11px;text-align:center;
+  cursor:pointer;border:1px solid var(--border);
+  color:var(--text2);background:var(--bg3s);
+  font-family:inherit;transition:all .15s;line-height:1.3;
+}
+.pkg-btn:hover{border-color:var(--border2);color:var(--text);}
+.pkg-btn.sel{border-color:var(--accent-border);color:var(--accent);background:var(--accent-dim);}
+
+/* ── TOAST ── */
+.toast{
+  position:fixed;bottom:22px;left:50%;transform:translateX(-50%);
+  background:var(--bg4);border:1px solid var(--accent-border);
+  border-radius:11px;padding:9px 18px;
+  font-size:13px;color:var(--accent);z-index:999;
+  animation:fadeUp .2s ease;white-space:nowrap;
+  box-shadow:0 8px 24px rgba(0,0,0,.5);
+}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useEffect, useRef } = React;
+
+/* ─── SUPABASE CONFIG (مدمجة مباشرة) ─── */
+const SB_URL = 'https://dqqmnzjtsrappsmfrfmj.supabase.co';
+const SB_KEY = 'sb_publishable_CECY126rJEsUAHyvaCve2w_qqQ_g0Ur';
+
+/* ─── SUPABASE CLIENT ─── */
+function mkSb(){
+  const h={'apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY,'Content-Type':'application/json','Prefer':'return=representation'};
+  const base=SB_URL+'/rest/v1/complaints';
+  return {
+    getAll: ()=>fetch(base+'?order=created_at.desc',{headers:h}).then(r=>r.json()),
+    insert: d=>fetch(base,{method:'POST',headers:h,body:JSON.stringify(d)}).then(r=>r.json()),
+    update: (id,d)=>fetch(base+'?id=eq.'+id,{method:'PATCH',headers:h,body:JSON.stringify(d)}).then(r=>r.json()),
+    remove: id=>fetch(base+'?id=eq.'+id,{method:'DELETE',headers:h}),
+    poll: cb=>{ const t=setInterval(cb,5000); return ()=>clearInterval(t); }
+  };
+}
+const sb = mkSb();
+
+/* ─── UTILS ─── */
+function initials(n){
+  if(!n) return '?';
+  const p=n.trim().split(' ');
+  return p.length>1?p[0][0]+p[1][0]:n.slice(0,2);
+}
+function fmtDate(iso){
+  try{ return new Date(iso).toLocaleDateString('ar-SA',{day:'numeric',month:'short',year:'numeric'}); }
+  catch{ return ''; }
+}
+
+/* ─── SERVICE PACKAGES ─── */
+const PACKAGES = ['ليكج السريع','متابعين','تعليقات','مشاهدات','لايكات','حزمة كاملة','أخرى'];
+
+/* ─── ICONS ─── */
+const Ico={
+  chart:<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>,
+  plus:<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>,
+  search:<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>,
+  copy:<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>,
+  wa:<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>,
+  trash:<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/></svg>,
+  x:<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>,
+  check:<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="20 6 9 17 4 12"/></svg>,
+  link:<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>,
+  edit:<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>,
+};
+
+/* ─── SERVICE TYPE FIELD ─── */
+function ServiceField({value, onChange}){
+  const [mode, setMode]=useState('pkg'); // 'pkg' | 'text'
+  return (
+    <div className="srv-wrap">
+      <div className="srv-tabs">
+        <button type="button" className={`srv-tab${mode==='pkg'?' active':''}`} onClick={()=>setMode('pkg')}>📦 اختر باقة</button>
+        <button type="button" className={`srv-tab${mode==='text'?' active':''}`} onClick={()=>setMode('text')}>✏️ اكتب يدوياً</button>
+      </div>
+      {mode==='pkg'
+        ? <div className="pkg-grid">
+            {PACKAGES.map(p=>(
+              <button type="button" key={p} className={`pkg-btn${value===p?' sel':''}`} onClick={()=>onChange(p)}>{p}</button>
+            ))}
+          </div>
+        : <input className="fi" placeholder="اكتب نوع الخدمة..." value={value} onChange={e=>onChange(e.target.value)}/>
+      }
+    </div>
+  );
+}
+
+/* ─── CARD ─── */
+function Card({item, onToggle, onDelete, togglingId}){
+  const [cp, setCp]=useState(false);
+  const pend=item.status==='pending';
+  const busy=togglingId===item.id;
+
+  function copyLink(){
+    if(!item.video_link) return;
+    navigator.clipboard.writeText(item.video_link).then(()=>{setCp(true);setTimeout(()=>setCp(false),1800);});
+  }
+  function waShare(){
+    const t=`طلب #${item.order_number} | ${item.customer_name}\nالخدمة: ${item.service_type}\nالعدد: ${item.quantity}${item.video_link?'\nالرابط: '+item.video_link:''}`;
+    window.open('https://wa.me/?text='+encodeURIComponent(t),'_blank');
+  }
+
+  return (
+    <div className={`card ${pend?'cp-card':'cd-card'}`}>
+      <div className="card-top">
+        <div className="av-row">
+          <div className="av">{initials(item.customer_name)}</div>
+          <div>
+            <div className="cname">{item.customer_name}</div>
+            <div className="cnum">#{item.order_number}</div>
+          </div>
+        </div>
+        <button className={`stbtn ${pend?'p':'d'}`} onClick={()=>onToggle(item)} disabled={busy} title="اضغط لتغيير حالة التعويض">
+          <span>{busy?'...':(pend?'⏳ قيد التعويض':'✓ تم التعويض')}</span>
+        </button>
+      </div>
+      <div className="card-body">
+        <div className="frow">
+          <span className="flbl">نوع الخدمة</span>
+          <span className="fval"><span className="stag">{item.service_type||'—'}</span></span>
+        </div>
+        <div className="frow">
+          <span className="flbl">العدد المطلوب</span>
+          <span className="fval">{item.quantity||'—'}</span>
+        </div>
+        {item.video_link&&(
+          <div className="frow">
+            <span className="flbl">رابط المقطع</span>
+            <a className="fval lnk" href={item.video_link} target="_blank" rel="noopener noreferrer">
+              {item.video_link.length>32?item.video_link.slice(0,32)+'…':item.video_link}
+            </a>
+          </div>
+        )}
+      </div>
+      {item.complaint_details&&(
+        <div className="cbox">
+          <div className="cbox-lbl">تفاصيل الشكوى</div>
+          {item.complaint_details}
+        </div>
+      )}
+      <div className="card-foot">
+        <span className="dtext">{fmtDate(item.created_at)}</span>
+        <div className="actions">
+          {item.video_link&&(
+            <button className="ibtn" onClick={copyLink} title={cp?'تم النسخ!':'نسخ الرابط'} style={cp?{borderColor:'var(--accent-border)',color:'var(--accent)'}:{}}>
+              {cp?Ico.check:Ico.copy}
+            </button>
+          )}
+          <button className="ibtn" onClick={waShare} title="مشاركة عبر واتساب">{Ico.wa}</button>
+          <button className="ibtn del" onClick={()=>onDelete(item.id)} title="حذف الشكوى">{Ico.trash}</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ─── ADD MODAL ─── */
+function AddModal({onClose, onSave, saving}){
+  const [f,setF]=useState({customer_name:'',order_number:'',video_link:'',service_type:'ليكج السريع',quantity:'',complaint_details:''});
+  const set=(k,v)=>setF(p=>({...p,[k]:v}));
+  const ok=f.customer_name.trim()&&f.order_number.trim();
+  return (
+    <div className="mo" onClick={e=>e.target===e.currentTarget&&onClose()}>
+      <div className="mbox">
+        <div className="mhdr">
+          <span className="mtitle">إضافة شكوى جديدة</span>
+          <button className="mclose" onClick={onClose}>{Ico.x}</button>
+        </div>
+        <div className="mbody">
+          <div className="fgrow">
+            <div className="fg">
+              <label className="flabel">اسم العميل/ه <em>*</em></label>
+              <input className="fi" placeholder="مثال: عهود" value={f.customer_name} onChange={e=>set('customer_name',e.target.value)}/>
+            </div>
+            <div className="fg">
+              <label className="flabel">رقم الطلب <em>*</em></label>
+              <input className="fi" placeholder="253348405" value={f.order_number} onChange={e=>set('order_number',e.target.value)}/>
+            </div>
+          </div>
+          <div className="fg">
+            <label className="flabel">رابط المقطع</label>
+            <input className="fi" placeholder="https://vt.tiktok.com/..." value={f.video_link} onChange={e=>set('video_link',e.target.value)}/>
+          </div>
+          <div className="fg">
+            <label className="flabel">نوع الخدمة</label>
+            <ServiceField value={f.service_type} onChange={v=>set('service_type',v)}/>
+          </div>
+          <div className="fg" style={{marginTop:'8px'}}>
+            <label className="flabel">العدد المطلوب</label>
+            <input className="fi" placeholder="100k مشاهدة" value={f.quantity} onChange={e=>set('quantity',e.target.value)}/>
+          </div>
+          <div className="fg">
+            <label className="flabel">تفاصيل الشكوى</label>
+            <textarea className="fta" placeholder="اكتب تفاصيل الشكوى هنا..." value={f.complaint_details} onChange={e=>set('complaint_details',e.target.value)}/>
+          </div>
+        </div>
+        <div className="mfoot">
+          <button className="btn-c" onClick={onClose}>إلغاء</button>
+          <button className="btn-s" onClick={()=>ok&&onSave(f)} disabled={!ok||saving}>{saving?'جاري الحفظ...':'حفظ الشكوى'}</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ─── MAIN APP ─── */
+function App(){
+  const [orders,setOrders]=useState([]);
+  const [filter,setFilter]=useState('all');
+  const [q,setQ]=useState('');
+  const [showAdd,setShowAdd]=useState(false);
+  const [saving,setSaving]=useState(false);
+  const [toggling,setToggling]=useState(null);
+  const [toast,setToast]=useState(null);
+  const [sync,setSync]=useState('loading');
+  const [loaded,setLoaded]=useState(false);
+  const prevSnap=useRef('');
+
+  function notify(msg){setToast(msg);setTimeout(()=>setToast(null),2600);}
+
+  async function fetchRemote(){
+    try{
+      const d=await sb.getAll();
+      if(Array.isArray(d)){
+        const snap=JSON.stringify(d);
+        if(snap!==prevSnap.current){ prevSnap.current=snap; setOrders(d); }
+        setSync('synced');
+      } else { setSync('error'); }
+    }catch(e){ setSync('error'); }
+    setLoaded(true);
+  }
+
+  useEffect(()=>{ fetchRemote(); },[]);
+
+  useEffect(()=>{
+    const stop=sb.poll(fetchRemote);
+    return stop;
+  },[]);
+
+  async function handleAdd(form){
+    setSaving(true);
+    const item={...form,status:'pending',created_at:new Date().toISOString()};
+    try{
+      const res=await sb.insert(item);
+      if(Array.isArray(res)&&res[0]){ setOrders(p=>[res[0],...p]); }
+      setShowAdd(false); notify('تمت إضافة الشكوى ✓');
+      setSync('synced');
+    }catch{ notify('خطأ في الحفظ'); }
+    setSaving(false);
+  }
+
+  async function handleToggle(item){
+    setToggling(item.id);
+    const ns=item.status==='done'?'pending':'done';
+    try{
+      setSync('saving');
+      await sb.update(item.id,{status:ns});
+      setSync('synced');
+      setOrders(p=>p.map(o=>o.id===item.id?{...o,status:ns}:o));
+      notify(ns==='done'?'✓ تم التغيير إلى: تم التعويض':'↩ رُجِّع إلى قيد التعويض');
+    }catch{ setSync('error'); notify('خطأ في التحديث'); }
+    setToggling(null);
+  }
+
+  async function handleDelete(id){
+    if(!confirm('هل تريد حذف هذه الشكوى؟')) return;
+    try{
+      await sb.remove(id);
+      setOrders(p=>p.filter(o=>o.id!==id));
+      notify('تم الحذف');
+    }catch{ notify('خطأ في الحذف'); }
+  }
+
+  const visible=orders.filter(o=>{
+    if(filter==='pending'&&o.status!=='pending') return false;
+    if(filter==='done'&&o.status!=='done') return false;
+    if(q.trim()){ const qq=q.trim().toLowerCase(); return (o.customer_name||'').toLowerCase().includes(qq)||(o.order_number||'').includes(qq)||(o.complaint_details||'').toLowerCase().includes(qq); }
+    return true;
+  });
+
+  const tot=orders.length, done=orders.filter(o=>o.status==='done').length, pend=orders.filter(o=>o.status==='pending').length;
+  const syncLabel=sync==='synced'?'متزامن':sync==='saving'?'حفظ...':sync==='error'?'خطأ في الاتصال':'جاري التحميل...';
+  const dotCls=sync==='synced'?'ok':sync==='saving'?'saving':sync==='error'?'err':'loading';
+
+  return (
+    <div className="wrap">
+      <header className="hdr">
+        <div className="logo">
+          <div className="logo-ico">{Ico.chart}</div>
+          <div>
+            <div className="logo-name">تابلو</div>
+            <div className="logo-sub">إدارة الشكاوى والتعويضات</div>
+          </div>
+        </div>
+        <div className="hdr-actions">
+          <div className="sync-pill" title="الحالة: متصل بـ Supabase">
+            <div className={`sdot ${dotCls}`}/>
+            <span>{syncLabel}</span>
+          </div>
+          <button className="btn-add-hdr" onClick={()=>setShowAdd(true)}>
+            {Ico.plus}<span>إضافة شكوى</span>
+          </button>
+        </div>
+      </header>
+
+      <div className="stats">
+        <div className="stat"><div className="stat-n a">{tot}</div><div className="stat-l">إجمالي الشكاوى</div></div>
+        <div className="stat"><div className="stat-n r">{pend}</div><div className="stat-l">قيد التعويض</div></div>
+        <div className="stat"><div className="stat-n g">{done}</div><div className="stat-l">تم التعويض</div></div>
+      </div>
+
+      <div className="toolbar">
+        <div className="sbox">
+          <span style={{color:'var(--text3)',flexShrink:0}}>{Ico.search}</span>
+          <input placeholder="بحث بالاسم أو رقم الطلب أو الشكوى..." value={q} onChange={e=>setQ(e.target.value)}/>
+        </div>
+        <div className="chips">
+          <button className={`chip ${filter==='all'?'ca':''}`} onClick={()=>setFilter('all')}>الكل ({tot})</button>
+          <button className={`chip ${filter==='pending'?'cp':''}`} onClick={()=>setFilter('pending')}>قيد ({pend})</button>
+          <button className={`chip ${filter==='done'?'cd':''}`} onClick={()=>setFilter('done')}>تم ({done})</button>
+        </div>
+      </div>
+
+      <div className="cards-wrap">
+        {!loaded
+          ? <div className="empty"><div className="empty-t">جاري التحميل من Supabase...</div></div>
+          : visible.length===0
+            ? <div className="empty"><div className="empty-ico">📭</div><div className="empty-t">لا توجد شكاوى{q?' تطابق البحث':''}</div></div>
+            : <div className="grid">
+                {visible.map((item,i)=>(
+                  <div key={item.id} style={{animationDelay:`${i*0.04}s`}}>
+                    <Card item={item} onToggle={handleToggle} onDelete={handleDelete} togglingId={toggling}/>
+                  </div>
+                ))}
+              </div>
+        }
+      </div>
+
+      {showAdd&&<AddModal onClose={()=>setShowAdd(false)} onSave={handleAdd} saving={saving}/>}
+      {toast&&<div className="toast">{toast}</div>}
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>
